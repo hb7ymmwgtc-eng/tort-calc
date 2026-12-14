@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Кондитер-Калькулятор</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --primary: #007aff;
+      --text: #1c1c1e;
+      --muted: #8e8e93;
+      --border: #e5e5ea;
+      --bot-msg: #ffffff;
+      --user-msg: #007aff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+    
+    .sidebar { width: 260px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+    .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .chat-item { padding: 12px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .chat-item.active { background: #e5f1ff; color: var(--primary); font-weight: 600; }
+    .chat-item:hover:not(.active) { background: #f9f9fb; }
+
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; }
+    .topbar { background: var(--card); padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .chat-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    
+    .msg { max-width: 85%; padding: 12px 16px; border-radius: 16px; line-height: 1.4; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .msg.bot { background: var(--bot-msg); align-self: flex-start; border-bottom-left-radius: 4px; width: 100%; max-width: 900px; }
+    .msg.user { background: var(--user-msg); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg img { max-width: 240px; border-radius: 10px; margin-top: 8px; display: block; }
+
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { background: #f9f9fb; font-weight: 600; color: #3a3a3c; }
+    td input { width: 100%; padding: 6px; border: 1px solid #d1d1d6; border-radius: 6px; font-size: 13px; }
+    .calc-cell { font-weight: 600; color: #1c1c1e; background: #fbfbfd; }
+
+    .final-box { margin-top: 14px; padding: 14px; background: #f9f9fb; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input { padding: 8px 10px; border: 1px solid #d1d1d6; border-radius: 8px; width: 170px; }
+
+    .input-bar { background: var(--card); padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+    .input-bar textarea { flex: 1; border: 1px solid #d1d1d6; border-radius: 12px; padding: 10px 12px; resize: none; height: 44px; font-size: 14px; }
+    .icon-btn { background: #f2f2f7; border: none; width: 42px; height: 42px; border-radius: 12px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; z-index: 100; }
+    .modal-content { background: #fff; padding: 20px; border-radius: 16px; width: 90%; max-width: 420px; }
+    .modal-content input, .modal-content select { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #d1d1d6; border-radius: 8px; }
+
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+    .stat-card { background: #f2f2f7; padding: 10px; border-radius: 10px; }
+    .stat-card small { color: var(--muted); display: block; font-size: 12px; }
+    .stat-card strong { font-size: 16px; }
+    canvas.sticker { border: 1px dashed #999; margin-top: 10px; max-width: 100%; background: #fff; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; left: -260px; top: 0; bottom: 0; z-index: 50; transition: 0.2s; }
+      .sidebar.open { left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <strong>Мои рецепты</strong>
+      <button class="btn" onclick="newChat()">+ Новый</button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <strong id="chatTitle">Новый рецепт</strong>
+      </div>
+      <button class="btn btn-outline" onclick="openSettings()">⚙️ API Настройки</button>
+    </div>
+
+    <div class="chat-area" id="chatArea"></div>
+
+    <div class="input-bar">
+      <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
+      <button class="icon-btn" title="Прикрепить скриншот рецепта" onclick="document.getElementById('imageInput').click()">📎</button>
+      <textarea id="userInput" placeholder="Напиши название блюда или вставь список ингредиентов..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+      <button class="btn" onclick="sendMessage()">Отправить</button>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <h3 style="margin-top:0">Подключение нейросети</h3>
+      <label>Провайдер (рекомендуется OpenRouter для РФ):</label>
+      <select id="apiProvider">
+        <option value="openrouter">OpenRouter (работает в РФ без VPN)</option>
+        <option value="openai">OpenAI (нужен VPN в РФ)</option>
+      </select>
+      <label>API Ключ:</label>
+      <input type="password" id="apiKey" placeholder="sk-or-v1-... или sk-..." />
+      <label>Модель (по умолчанию Gemini 2.0 Flash):</label>
+      <input type="text" id="apiModel" value="google/gemini-2.0-flash-001" />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeSettings()">Отмена</button>
+        <button class="btn" onclick="saveSettings()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+<script>
+  let chats = JSON.parse(localStorage.getItem('bakery_chats') || '[]');
+  let priceMemory = JSON.parse(localStorage.getItem('bakery_prices') || '{}');
+  let currentChatId = null;
+  let pendingImageBase64 = null;
+
+  function saveAll() {
+    localStorage.setItem('bakery_chats', JSON.stringify(chats));
+    localStorage.setItem('bakery_prices', JSON.stringify(priceMemory));
+    renderSidebar();
+  }
+
+  function newChat() {
+    const id = Date.now().toString();
+    chats.unshift({
+      id,
+      dishName: '',
+      step: 'ask_name',
+      messages: [{ role: 'bot', text: 'Привет! Напиши <b>название блюда</b>, которое будем считать (например: <i>Медовик</i> или <i>Овсяное печенье</i>).' }],
+      ingredients: [],
+      totalBakedWeight: '',
+      pieceWeight: ''
+    });
+    currentChatId = id;
+    saveAll();
+    renderChat();
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById('chatList');
+    list.innerHTML = '';
+    chats.forEach(c => {
+      const div = document.createElement('div');
+      div.className = 'chat-item' + (c.id === currentChatId ? ' active' : '');
+      div.innerHTML = `<span>${c.dishName || 'Новый рецепт'}</span><span style="color:#999;font-size:12px" onclick="deleteChat(event,'${c.id}')">✕</span>`;
+      div.onclick = () => { currentChatId = c.id; renderChat(); document.getElementById('sidebar').classList.remove('open'); };
+      list.appendChild(div);
+    });
+  }
+
+  function deleteChat(e, id) {
+    e.stopPropagation();
+    chats = chats.filter(c => c.id !== id);
+    if (currentChatId === id) currentChatId = chats[0]?.id || null;
+    if (!currentChatId) newChat();
+    else { saveAll(); renderChat(); }
+  }
+
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingImageBase64 = reader.result;
+      document.getElementById('userInput').placeholder = '✅ Скриншот прикреплён! Нажми Отправить...';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text && !pendingImageBase64) return;
+
+    const chat = chats.find(c => c.id === currentChatId);
+    input.value = '';
+    input.placeholder = 'Напиши название блюда или вставь список ингредиентов...';
+
+    chat.messages.push({ role: 'user', text: text || 'Скриншот рецепта', image: pendingImageBase64 });
+
+    const imgToSend = pendingImageBase64;
+    pendingImageBase64 = null;
+
+    if (chat.step === 'ask_name') {
+      chat.dishName = text.charAt(0).toUpperCase() + text.slice(1);
+      chat.step = 'ask_ingredients';
+      chat.messages.push({
+        role: 'bot',
+        text: `Записал: <b>${chat.dishName}</b>. Теперь отправь список ингредиентов текстом или прикрепи скриншот (можно на русском или английском).`
+      });
+      saveAll();
+      renderChat();
+      return;
+    }
+
+    chat.messages.push({ role: 'bot', text: '⏳ Анализирую ингредиенты, перевожу в граммы и считаю базовое КБЖУ...' });
+    saveAll();
+    renderChat();
+
+    try {
+      const parsed = await analyzeWithAI(text, imgToSend);
+      chat.ingredients = parsed.map(item => {
+        const mem = priceMemory[item.name.toLowerCase()] || {};
+        return {
+          name: item.name,
+          recipeWeight: item.weight_g || 0,
+          packWeight: mem.packWeight || '',
+          packPrice: mem.packPrice || '',
+          kcal100: item.kcal_100g || 0,
+          prot100: item.protein_100g || 0,
+          fat100: item.fat_100g || 0,
+          carb100: item.carbs_100g || 0,
+          sugar100: item.sugar_100g || 0
+        };
+      });
+      chat.step = 'table';
+      chat.messages.pop();
+      chat.messages.push({ role: 'bot', type: 'table' });
+    } catch (err) {
+      chat.messages.pop();
+      chat.messages.push({ role: 'bot', text: `❌ Ошибка: ${err.message}. Проверь API-ключ в настройках.` });
+    }
+
+    saveAll();
+    renderChat();
+  }
+
+  async function analyzeWithAI(text, imageBase64) {
+    const key = localStorage.getItem('api_key');
+    const provider = localStorage.getItem('api_provider') || 'openrouter';
+    const model = localStorage.getItem('api_model') || 'google/gemini-2.0-flash-001';
+    if (!key) throw new Error('Не указан API-ключ');
+
+    const prompt = `Ты помощник кондитера. Извлеки все ингредиенты из текста или изображения.
+1. Переведи названия на русский язык (с большой буквы, кратко и понятно, например: "Мука пшеничная", "Сахар", "Масло сливочное 82.5%").
+2. Переведи все объёмы (стаканы, ст.л., ч.л., унции, штуки яиц) в граммы.
+3. Укажи справочные КБЖУ и сахар (в граммах) на 100 г сырого продукта.
+Верни ТОЛЬКО валидный JSON-массив без markdown-разметки:
+[{"name": "Мука пшеничная", "weight_g": 250, "kcal_100g": 342, "protein_100g": 10.3, "fat_100g": 1.1, "carbs_100g": 70.6, "sugar_100g": 0.3}]`;
+
+    const content = [{ type: 'text', text: prompt + (text ? `\n\nТекст рецепта:\n${text}` : '') }];
+    if (imageBase64) {
+      content.push({ type: 'image_url', image_url: { url: imageBase64 } });
+    }
+
+    const url = provider === 'openrouter'
+      ? 'https://openrouter.ai'
+      : 'https://openai.com';
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: provider === 'openrouter' ? model : 'gpt-4o-mini',
+        messages: [{ role: 'user', content }],
+        temperature: 0.1
+      })
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+    }
+
+    const data = await res.json();
+    let raw = data.choices[0].message.content.trim();
+    raw = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+    return JSON.parse(raw);
+  }
+  function renderChat() {
+    const chat = chats.find(c => c.id === currentChatId);
+    if (!chat) return;
+    document.getElementById('chatTitle').innerText = chat.dishName || 'Новый рецепт';
+    const area = document.getElementById('chatArea');
+    area.innerHTML = '';
+
+    chat.messages.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'msg ' + m.role;
+      if (m.type === 'table') {
+        div.innerHTML = buildTableHTML(chat);
+      } else {
+        div.innerHTML = m.text + (m.image ? `<img src="${m.image}" />` : '');
+      }
+      area.appendChild(div);
+    });
+
+    if (chat.step === 'table') {
+      recalcTable(false);
+    }
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function buildTableHTML(chat) {
+    let rows = chat.ingredients.map((ing, idx) => `
+      <tr>
+        <td><b>${ing.name}</b></td>
+        <td><input type="number" value="${ing.recipeWeight}" onchange="updateIng(${idx}, 'recipeWeight', this.value)" /></td>
+        <td><input type="number" placeholder="г" value="${ing.packWeight}" oninput="updateIng(${idx}, 'packWeight', this.value)" /></td>
+        <td><input type="number" placeholder="₽" value="${ing.packPrice}" oninput="updateIng(${idx}, 'packPrice', this.value)" /></td>
+        <td class="calc-cell" id="unitPrice_${idx}">0.00 ₽</td>
+        <td class="calc-cell" id="rowCost_${idx}">0.00 ₽</td>
+      </tr>
+    `).join('');
+
+    return `
+      <div><b>Заполни вес упаковки и цену покупки:</b></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ингредиент</th>
+              <th>Вес в рецепте, г</th>
+              <th>Вес упаковки, г</th>
+              <th>Цена упаковки, ₽</th>
+              <th>Цена за 1 г, ₽</th>
+              <th>Стоимость, ₽</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="final-box">
+        <div class="field">
+          <label>Итоговый вес блюда, г (необяз.)</label>
+          <input type="number" placeholder="Напр. 1450" value="${chat.totalBakedWeight}" oninput="updateMeta('totalBakedWeight', this.value)" />
+        </div>
+        <div class="field">
+          <label>Вес 1 куска / печенья, г</label>
+          <input type="number" placeholder="Напр. 120" value="${chat.pieceWeight}" oninput="updateMeta('pieceWeight', this.value)" />
+        </div>
+        <button class="btn" onclick="recalcTable(true)">Посчитать итог и стикер</button>
+      </div>
+      <div id="finalResultBox"></div>
+    `;
+  }
+
+  function updateIng(idx, field, val) {
+    const chat = chats.find(c => c.id === currentChatId);
+    chat.ingredients[idx][field] = parseFloat(val) || 0;
+    const ing = chat.ingredients[idx];
+    if (ing.packWeight > 0 && ing.packPrice > 0) {
+      priceMemory[ing.name.toLowerCase()] = { packWeight: ing.packWeight, packPrice: ing.packPrice };
+    }
+    saveAll();
+    recalcTable(false);
+  }
+
+  function updateMeta(field, val) {
+    const chat = chats.find(c => c.id === currentChatId);
+    chat[field] = val;
+    saveAll();
+  }
+
+  function recalcTable(showFinal) {
+    const chat = chats.find(c => c.id === currentChatId);
+    let totalCost = 0, rawWeight = 0;
+    let totKcal = 0, totProt = 0, totFat = 0, totCarb = 0, totSugar = 0;
+
+    chat.ingredients.forEach((ing, idx) => {
+      const unitPrice = (ing.packWeight > 0) ? (ing.packPrice / ing.packWeight) : 0;
+      const rowCost = unitPrice * ing.recipeWeight;
+      totalCost += rowCost;
+      rawWeight += ing.recipeWeight;
+
+      const k = ing.recipeWeight / 100;
+      totKcal += ing.kcal100 * k;
+      totProt += ing.prot100 * k;
+      totFat += ing.fat100 * k;
+      totCarb += ing.carb100 * k;
+      totSugar += ing.sugar100 * k;
+
+      const uEl = document.getElementById(`unitPrice_${idx}`);
+      const rEl = document.getElementById(`rowCost_${idx}`);
+      if (uEl) uEl.innerText = unitPrice.toFixed(2) + ' ₽';
+      if (rEl) rEl.innerText = rowCost.toFixed(2) + ' ₽';
+    });
+
+    if (!showFinal) return;
+
+    const finalWeight = parseFloat(chat.totalBakedWeight) || rawWeight || 1;
+    const pieceW = parseFloat(chat.pieceWeight) || 0;
+
+    const kcal100 = (totKcal / finalWeight) * 100;
+    const prot100 = (totProt / finalWeight) * 100;
+    const fat100 = (totFat / finalWeight) * 100;
+    const carb100 = (totCarb / finalWeight) * 100;
+    const sugar100 = (totSugar / finalWeight) * 100;
+
+    const cost100 = (totalCost / finalWeight) * 100;
+    const costPiece = pieceW > 0 ? (totalCost / finalWeight) * pieceW : 0;
+
+    const resBox = document.getElementById('finalResultBox');
+    resBox.innerHTML = `
+      <div class="result-grid">
+        <div class="stat-card"><small>Себестоимость всего блюда</small><strong>${totalCost.toFixed(2)} ₽</strong></div>
+        <div class="stat-card"><small>Стоимость 100 г</small><strong>${cost100.toFixed(2)} ₽</strong></div>
+        ${pieceW > 0 ? `<div class="stat-card"><small>Стоимость куска (${pieceW} г)</small><strong>${costPiece.toFixed(2)} ₽</strong></div>` : ''}
+        <div class="stat-card"><small>КБЖУ на 100 г</small><strong>${kcal100.toFixed(0)} ккал | Б:${prot100.toFixed(1)} Ж:${fat100.toFixed(1)} У:${carb100.toFixed(1)}</strong></div>
+        <div class="stat-card"><small>Сахар на 100 г</small><strong>${sugar100.toFixed(1)} г</strong></div>
+      </div>
+      <div style="margin-top:12px;">
+        <strong>Этикетка для термопринтера:</strong><br/>
+        <canvas id="stickerCanvas" class="sticker" width="580" height="360"></canvas><br/>
+        <button class="btn" style="margin-top:8px" onclick="downloadSticker('${chat.dishName}')">⬇️ Скачать этикетку PNG</button>
+      </div>
+    `;
+
+    drawThermalSticker(chat.dishName, { kcal100, prot100, fat100, carb100, sugar100 });
+  }
+
+  function drawThermalSticker(title, n) {
+    const canvas = document.getElementById('stickerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+    ctx.fillStyle = '#000000';
+    ctx.textAlign = 'center';
+    const cleanTitle = title.charAt(0).toUpperCase() + title.slice(1);
+    ctx.font = 'bold 42px Arial, sans-serif';
+    ctx.fillText(cleanTitle, canvas.width / 2, 105, canvas.width - 60);
+
+    ctx.beginPath();
+    ctx.moveTo(40, 140);
+    ctx.lineTo(canvas.width - 40, 140);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText('ПИЩЕВАЯ ЦЕННОСТЬ НА 100 Г:', canvas.width / 2, 185);
+
+    ctx.font = 'bold 30px Arial, sans-serif';
+    ctx.fillText(`${n.kcal100.toFixed(0)} ККАЛ  |  Б: ${n.prot100.toFixed(1)}г  Ж: ${n.fat100.toFixed(1)}г  У: ${n.carb100.toFixed(1)}г`, canvas.width / 2, 240, canvas.width - 50);
+
+    ctx.font = 'bold 26px Arial, sans-serif';
+    ctx.fillText(`В том числе сахара: ${n.sugar100.toFixed(1)} г`, canvas.width / 2, 295);
+  }
+
+  function downloadSticker(name) {
+    const canvas = document.getElementById('stickerCanvas');
+    const link = document.createElement('a');
+    link.download = `sticker-${name || 'recipe'}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function openSettings() {
+    document.getElementById('apiProvider').value = localStorage.getItem('api_provider') || 'openrouter';
+    document.getElementById('apiKey').value = localStorage.getItem('api_key') || '';
+    document.getElementById('apiModel').value = localStorage.getItem('api_model') || 'google/gemini-2.0-flash-001';
+    document.getElementById('settingsModal').style.display = 'flex';
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').style.display = 'none';
+  }
+
+  function saveSettings() {
+    localStorage.setItem('api_provider', document.getElementById('apiProvider').value);
+    localStorage.setItem('api_key', document.getElementById('apiKey').value.trim());
+    localStorage.setItem('api_model', document.getElementById('apiModel').value.trim());
+    closeSettings();
+  }
+
+  if (chats.length === 0) newChat();
+  else { currentChatId = chats[0].id; renderSidebar(); renderChat(); }
+</script>
+</body>
+</html>
