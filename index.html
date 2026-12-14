@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Кондитер-Калькулятор</title>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #f2f2f7;
@@ -16,472 +17,836 @@
       --border: #e5e5ea;
       --bot-msg: #ffffff;
       --user-msg: #007aff;
+      --danger: #ff3b30;
+      --success: #34c759;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
-    
-    .sidebar { width: 260px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
-    .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
-    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
-    .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
-    .chat-item { padding: 12px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-    .chat-item.active { background: #e5f1ff; color: var(--primary); font-weight: 600; }
-    .chat-item:hover:not(.active) { background: #f9f9fb; }
-
-    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; }
-    .topbar { background: var(--card); padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .chat-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    
-    .msg { max-width: 85%; padding: 12px 16px; border-radius: 16px; line-height: 1.4; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .msg.bot { background: var(--bot-msg); align-self: flex-start; border-bottom-left-radius: 4px; width: 100%; max-width: 900px; }
-    .msg.user { background: var(--user-msg); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
-    .msg img { max-width: 240px; border-radius: 10px; margin-top: 8px; display: block; }
-
-    .table-wrap { overflow-x: auto; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
-    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
-    th { background: #f9f9fb; font-weight: 600; color: #3a3a3c; }
-    td input { width: 100%; padding: 6px; border: 1px solid #d1d1d6; border-radius: 6px; font-size: 13px; }
-    .calc-cell { font-weight: 600; color: #1c1c1e; background: #fbfbfd; }
-
-    .final-box { margin-top: 14px; padding: 14px; background: #f9f9fb; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .field input { padding: 8px 10px; border: 1px solid #d1d1d6; border-radius: 8px; width: 170px; }
-
-    .input-bar { background: var(--card); padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
-    .input-bar textarea { flex: 1; border: 1px solid #d1d1d6; border-radius: 12px; padding: 10px 12px; resize: none; height: 44px; font-size: 14px; }
-    .icon-btn { background: #f2f2f7; border: none; width: 42px; height: 42px; border-radius: 12px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
-
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; z-index: 100; }
-    .modal-content { background: #fff; padding: 20px; border-radius: 16px; width: 90%; max-width: 420px; }
-    .modal-content input, .modal-content select { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #d1d1d6; border-radius: 8px; }
-
-    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
-    .stat-card { background: #f2f2f7; padding: 10px; border-radius: 10px; }
-    .stat-card small { color: var(--muted); display: block; font-size: 12px; }
-    .stat-card strong { font-size: 16px; }
-    canvas.sticker { border: 1px dashed #999; margin-top: 10px; max-width: 100%; background: #fff; }
-
-    @media (max-width: 768px) {
-      .sidebar { position: fixed; left: -260px; top: 0; bottom: 0; z-index: 50; transition: 0.2s; }
-      .sidebar.open { left: 0; }
+    body { margin: 0; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    header {
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; z-index: 10;
     }
+    .icon-btn {
+      background: none; border: none; font-size: 20px; color: var(--primary);
+      padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .header-title { font-weight: 600; font-size: 16px; text-align: center; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+    .badge-free { font-size: 11px; background: #e8f8ed; color: #1e8e3e; padding: 4px 8px; border-radius: 12px; font-weight: 600; }
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 90;
+      display: none; opacity: 0; transition: opacity 0.2s;
+    }
+    .drawer-overlay.open { display: block; opacity: 1; }
+    .drawer {
+      position: fixed; top: 0; bottom: 0; left: -280px; width: 280px;
+      background: var(--card); z-index: 100; transition: left 0.25s ease;
+      display: flex; flex-direction: column; padding: 16px;
+    }
+    .drawer.open { left: 0; }
+    .new-chat-btn {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 12px; font-size: 15px; font-weight: 600;
+      margin-bottom: 14px; cursor: pointer;
+    }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .chat-item {
+      padding: 10px 12px; border-radius: 10px; background: var(--bg);
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-size: 14px;
+    }
+    .chat-item.active { background: #e1f0ff; color: var(--primary); font-weight: 600; }
+    .del-chat { color: var(--muted); border: none; background: none; font-size: 16px; padding: 2px 6px; }
+    .chat-container {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      scroll-behavior: smooth;
+    }
+    .msg { max-width: 96%; border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.45; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .msg.user { align-self: flex-end; background: var(--user-msg); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+    .msg.bot { align-self: flex-start; background: var(--bot-msg); color: var(--text); border-bottom-left-radius: 4px; width: 100%; }
+    .table-wrap { overflow-x: auto; margin: 10px -6px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+    th { background: #f8f8fa; color: var(--muted); font-weight: 600; text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 6px 5px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .tbl-input {
+      width: 100%; padding: 5px 4px; border: 1px solid #d1d1d6; border-radius: 6px;
+      font-size: 12px; background: #fff; color: var(--text); text-align: right;
+    }
+    .tbl-input.name { text-align: left; min-width: 125px; font-weight: 500; }
+    .tbl-input.num { width: 52px; }
+    .tbl-input.price { width: 62px; background: #fffbeb; border-color: #f59e0b; font-weight: 600; }
+    .tbl-input:focus { outline: none; border-color: var(--primary); }
+    .calc-cell { font-weight: 600; white-space: nowrap; text-align: right; color: #3a3a3c; }
+    .btn-mini { border: none; background: #f2f2f7; border-radius: 6px; padding: 4px 7px; font-size: 12px; cursor: pointer; }
+    .btn-add-row {
+      margin-top: 8px; background: #eef6ff; color: var(--primary); border: 1px dashed var(--primary);
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%;
+    }
+    .summary-card {
+      margin-top: 12px; background: #f8f9fb; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-box { background: #fff; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .portions-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; font-size: 13px; }
+    .portions-row input { width: 70px; padding: 6px; border: 1px solid #d1d1d6; border-radius: 8px; text-align: center; font-weight: 600; font-size: 14px; }
+    .btn-label {
+      width: 100%; padding: 11px; background: #1c1c1e; color: #fff; border: none;
+      border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px;
+    }
+    .sticker-preview { margin-top: 12px; text-align: center; display: none; }
+    .sticker-preview img { max-width: 100%; border: 2px solid #000; border-radius: 4px; background: #fff; }
+    .sticker-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    footer {
+      background: rgba(255,255,255,0.95); border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 8px;
+    }
+    .attach-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg); font-size: 18px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    textarea {
+      flex: 1; border: 1px solid var(--border); border-radius: 18px; padding: 9px 14px;
+      font-size: 15px; max-height: 110px; resize: none; outline: none; background: #fff; line-height: 1.35;
+    }
+    .send-btn {
+      height: 38px; padding: 0 14px; border-radius: 18px; border: none;
+      background: var(--primary); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; flex-shrink: 0;
+    }
+    .ocr-status {
+      background: #fff8e6; color: #8a5a00; font-size: 12px; padding: 6px 12px;
+      text-align: center; border-top: 1px solid #fde68a; display: none;
+    }
+    .badge-unknown { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff9500; margin-right: 4px; }
   </style>
 </head>
 <body>
 
-  <div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <strong>Мои рецепты</strong>
-      <button class="btn" onclick="newChat()">+ Новый</button>
-    </div>
-    <div class="chat-list" id="chatList"></div>
-  </div>
+<header>
+  <button class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+  <div class="header-title" id="headerTitle">Новый рецепт</div>
+  <span class="badge-free">Автономно • 0₽</span>
+</header>
 
-  <div class="main">
-    <div class="topbar">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
-        <strong id="chatTitle">Новый рецепт</strong>
-      </div>
-      <button class="btn btn-outline" onclick="openSettings()">⚙️ API Настройки</button>
-    </div>
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer(false)"></div>
+<div class="drawer" id="drawer">
+  <button class="new-chat-btn" onclick="createNewChat()">+ Новый рецепт</button>
+  <div class="chat-list" id="chatList"></div>
+</div>
 
-    <div class="chat-area" id="chatArea"></div>
+<div class="chat-container" id="chatContainer"></div>
+<div class="ocr-status" id="ocrStatus">Распознаю текст со скриншота...</div>
 
-    <div class="input-bar">
-      <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
-      <button class="icon-btn" title="Прикрепить скриншот рецепта" onclick="document.getElementById('imageInput').click()">📎</button>
-      <textarea id="userInput" placeholder="Напиши название блюда или вставь список ингредиентов..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
-      <button class="btn" onclick="sendMessage()">Отправить</button>
-    </div>
-  </div>
+<footer>
+  <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
+  <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Загрузить скриншот рецепта">📎</button>
+  <textarea id="msgInput" rows="1" placeholder="Название + текст рецепта или 📎 фото..." oninput="autoResize(this)"></textarea>
+  <button class="send-btn" onclick="sendMessage()">Считать</button>
+</footer>
 
-  <div class="modal" id="settingsModal">
-    <div class="modal-content">
-      <h3 style="margin-top:0">Подключение нейросети</h3>
-      <label>Провайдер (рекомендуется OpenRouter для РФ):</label>
-      <select id="apiProvider">
-        <option value="openrouter">OpenRouter (работает в РФ без VPN)</option>
-        <option value="openai">OpenAI (нужен VPN в РФ)</option>
-      </select>
-      <label>API Ключ:</label>
-      <input type="password" id="apiKey" placeholder="sk-or-v1-... или sk-..." />
-      <label>Модель (по умолчанию Gemini 2.0 Flash):</label>
-      <input type="text" id="apiModel" value="google/gemini-2.0-flash-001" />
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn btn-outline" onclick="closeSettings()">Отмена</button>
-        <button class="btn" onclick="saveSettings()">Сохранить</button>
-      </div>
-    </div>
-  </div>
 <script>
-  let chats = JSON.parse(localStorage.getItem('bakery_chats') || '[]');
-  let priceMemory = JSON.parse(localStorage.getItem('bakery_prices') || '{}');
-  let currentChatId = null;
-  let pendingImageBase64 = null;
+const DEFAULT_DB = {
+  "sugar": ["Сахар белый", 398, 0, 0, 99.8, 99.8, 0.85, 0],
+  "white sugar": ["Сахар белый", 398, 0, 0, 99.8, 99.8, 0.85, 0],
+  "granulated sugar": ["Сахар белый", 398, 0, 0, 99.8, 99.8, 0.85, 0],
+  "сахар": ["Сахар белый", 398, 0, 0, 99.8, 99.8, 0.85, 0],
+  "сахарный песок": ["Сахар белый", 398, 0, 0, 99.8, 99.8, 0.85, 0],
+  "brown sugar": ["Сахар тростниковый", 380, 0.1, 0, 98.1, 97.0, 0.85, 0],
+  "коричневый сахар": ["Сахар тростниковый", 380, 0.1, 0, 98.1, 97.0, 0.85, 0],
+  "тростниковый сахар": ["Сахар тростниковый", 380, 0.1, 0, 98.1, 97.0, 0.85, 0],
+  "powdered sugar": ["Сахарная пудра", 389, 0, 0, 99.5, 97.8, 0.55, 0],
+  "icing sugar": ["Сахарная пудра", 389, 0, 0, 99.5, 97.8, 0.55, 0],
+  "confectioners sugar": ["Сахарная пудра", 389, 0, 0, 99.5, 97.8, 0.55, 0],
+  "сахарная пудра": ["Сахарная пудра", 389, 0, 0, 99.5, 97.8, 0.55, 0],
+  "honey": ["Мёд натуральный", 304, 0.3, 0, 82.4, 82.1, 1.42, 0],
+  "мед": ["Мёд натуральный", 304, 0.3, 0, 82.4, 82.1, 1.42, 0],
+  "мёд": ["Мёд натуральный", 304, 0.3, 0, 82.4, 82.1, 1.42, 0],
+  "glucose syrup": ["Сироп глюкозы", 316, 0, 0, 79.0, 79.0, 1.40, 0],
+  "сироп глюкозы": ["Сироп глюкозы", 316, 0, 0, 79.0, 79.0, 1.40, 0],
+  "invert sugar": ["Инвертный сироп", 324, 0, 0, 81.0, 81.0, 1.40, 0],
+  "maple syrup": ["Кленовый сироп", 260, 0, 0.1, 67.0, 60.5, 1.33, 0],
+  "кленовый сироп": ["Кленовый сироп", 260, 0, 0.1, 67.0, 60.5, 1.33, 0],
+  "cake flour": ["Мука пшеничная (кондитерская)", 342, 9.2, 1.2, 74.0, 0.4, 0.52, 0],
+  "all purpose flour": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "all-purpose flour": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "plain flour": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "flour": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "мука": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "мука пшеничная": ["Мука пшеничная в/с", 342, 10.3, 1.1, 70.6, 0.4, 0.55, 0],
+  "almond flour": ["Мука миндальная", 602, 21.4, 52.5, 13.0, 4.4, 0.45, 0],
+  "ground almonds": ["Мука миндальная", 602, 21.4, 52.5, 13.0, 4.4, 0.45, 0],
+  "миндальная мука": ["Мука миндальная", 602, 21.4, 52.5, 13.0, 4.4, 0.45, 0],
+  "cornstarch": ["Крахмал кукурузный", 343, 0.3, 0.1, 85.0, 0, 0.55, 0],
+  "corn starch": ["Крахмал кукурузный", 343, 0.3, 0.1, 85.0, 0, 0.55, 0],
+  "кукурузный крахмал": ["Крахмал кукурузный", 343, 0.3, 0.1, 85.0, 0, 0.55, 0],
+  "potato starch": ["Крахмал картофельный", 313, 0.1, 0, 78.0, 0, 0.65, 0],
+  "картофельный крахмал": ["Крахмал картофельный", 313, 0.1, 0, 78.0, 0, 0.65, 0],
+  "крахмал": ["Крахмал кукурузный", 343, 0.3, 0.1, 85.0, 0, 0.55, 0],
+  "milk": ["Молоко 3.2%", 60, 2.9, 3.2, 4.7, 4.7, 1.03, 0],
+  "whole milk": ["Молоко 3.2%", 60, 2.9, 3.2, 4.7, 4.7, 1.03, 0],
+  "молоко": ["Молоко 3.2%", 60, 2.9, 3.2, 4.7, 4.7, 1.03, 0],
+  "condensed milk": ["Молоко сгущённое с сахаром", 320, 7.2, 8.5, 56.0, 56.0, 1.30, 0],
+  "sweetened condensed milk": ["Молоко сгущённое с сахаром", 320, 7.2, 8.5, 56.0, 56.0, 1.30, 0],
+  "сгущенка": ["Молоко сгущённое с сахаром", 320, 7.2, 8.5, 56.0, 56.0, 1.30, 0],
+  "сгущенное молоко": ["Молоко сгущённое с сахаром", 320, 7.2, 8.5, 56.0, 56.0, 1.30, 0],
+  "сгущённое молоко": ["Молоко сгущённое с сахаром", 320, 7.2, 8.5, 56.0, 56.0, 1.30, 0],
+  "whipping cream": ["Сливки 33%", 322, 2.2, 33.0, 3.7, 3.7, 1.00, 0],
+  "cold whipping cream": ["Сливки 33% (холодные)", 322, 2.2, 33.0, 3.7, 3.7, 1.00, 0],
+  "heavy cream": ["Сливки 33-35%", 337, 2.1, 35.0, 3.5, 3.5, 1.00, 0],
+  "heavy whipping cream": ["Сливки 33-35%", 337, 2.1, 35.0, 3.5, 3.5, 1.00, 0],
+  "double cream": ["Сливки 35%", 337, 2.1, 35.0, 3.5, 3.5, 1.00, 0],
+  "сливки 33": ["Сливки 33%", 322, 2.2, 33.0, 3.7, 3.7, 1.00, 0],
+  "сливки": ["Сливки 33%", 322, 2.2, 33.0, 3.7, 3.7, 1.00, 0],
+  "cream cheese": ["Творожный сыр", 342, 6.2, 34.0, 4.1, 3.2, 1.00, 0],
+  "творожный сыр": ["Творожный сыр", 342, 6.2, 34.0, 4.1, 3.2, 1.00, 0],
+  "mascarpone": ["Сыр Маскарпоне", 412, 4.8, 42.0, 4.8, 4.8, 1.00, 0],
+  "маскарпоне": ["Сыр Маскарпоне", 412, 4.8, 42.0, 4.8, 4.8, 1.00, 0],
+  "sour cream": ["Сметана 20%", 206, 2.5, 20.0, 3.4, 3.4, 1.00, 0],
+  "сметана": ["Сметана 20%", 206, 2.5, 20.0, 3.4, 3.4, 1.00, 0],
+  "butter": ["Масло сливочное 82.5%", 748, 0.6, 82.5, 0.8, 0.8, 0.95, 0],
+  "unsalted butter": ["Масло сливочное 82.5%", 748, 0.6, 82.5, 0.8, 0.8, 0.95, 0],
+  "сливочное масло": ["Масло сливочное 82.5%", 748, 0.6, 82.5, 0.8, 0.8, 0.95, 0],
+  "масло сливочное": ["Масло сливочное 82.5%", 748, 0.6, 82.5, 0.8, 0.8, 0.95, 0],
+  "vegetable oil": ["Масло растительное", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "sunflower oil": ["Масло подсолнечное", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "canola oil": ["Масло растительное", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "растительное масло": ["Масло растительное", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "подсолнечное масло": ["Масло подсолнечное", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "coconut oil": ["Масло кокосовое", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "кокосовое масло": ["Масло кокосовое", 899, 0, 99.9, 0, 0, 0.92, 0],
+  "white couverture chocolate": ["Шоколад белый кувертюр", 556, 6.2, 34.0, 56.0, 55.0, 1.0, 0],
+  "white chocolate": ["Шоколад белый", 541, 5.9, 32.1, 59.2, 58.0, 1.0, 0],
+  "белый шоколад": ["Шоколад белый", 541, 5.9, 32.1, 59.2, 58.0, 1.0, 0],
+  "milk chocolate": ["Шоколад молочный", 547, 7.6, 33.0, 54.0, 51.5, 1.0, 0],
+  "молочный шоколад": ["Шоколад молочный", 547, 7.6, 33.0, 54.0, 51.5, 1.0, 0],
+  "dark chocolate": ["Шоколад тёмный (55-70%)", 546, 6.2, 35.4, 48.2, 43.0, 1.0, 0],
+  "темный шоколад": ["Шоколад тёмный", 546, 6.2, 35.4, 48.2, 43.0, 1.0, 0],
+  "тёмный шоколад": ["Шоколад тёмный", 546, 6.2, 35.4, 48.2, 43.0, 1.0, 0],
+  "cocoa powder": ["Какао-порошок", 289, 24.3, 15.0, 10.2, 1.8, 0.45, 0],
+  "какао": ["Какао-порошок", 289, 24.3, 15.0, 10.2, 1.8, 0.45, 0],
+  "какао-порошок": ["Какао-порошок", 289, 24.3, 15.0, 10.2, 1.8, 0.45, 0],
+  "matcha powder": ["Чай Матча (порошок)", 324, 29.6, 5.3, 38.5, 0, 0.45, 0],
+  "matcha": ["Чай Матча (порошок)", 324, 29.6, 5.3, 38.5, 0, 0.45, 0],
+  "матча": ["Чай Матча (порошок)", 324, 29.6, 5.3, 38.5, 0, 0.45, 0],
+  "egg": ["Яйцо куриное С1", 157, 12.7, 11.5, 0.7, 0.7, 1.0, 55],
+  "eggs": ["Яйцо куриное С1", 157, 12.7, 11.5, 0.7, 0.7, 1.0, 55],
+  "яйцо": ["Яйцо куриное С1", 157, 12.7, 11.5, 0.7, 0.7, 1.0, 55],
+  "яйца": ["Яйцо куриное С1", 157, 12.7, 11.5, 0.7, 0.7, 1.0, 55],
+  "egg yolk": ["Желток яичный", 352, 16.2, 31.2, 1.0, 0.6, 1.0, 18],
+  "egg yolks": ["Желток яичный", 352, 16.2, 31.2, 1.0, 0.6, 1.0, 18],
+  "желток": ["Желток яичный", 352, 16.2, 31.2, 1.0, 0.6, 1.0, 18],
+  "желтки": ["Желток яичный", 352, 16.2, 31.2, 1.0, 0.6, 1.0, 18],
+  "egg white": ["Белок яичный", 44, 11.1, 0, 0.7, 0.7, 1.0, 35],
+  "egg whites": ["Белок яичный", 44, 11.1, 0, 0.7, 0.7, 1.0, 35],
+  "белок": ["Белок яичный", 44, 11.1, 0, 0.7, 0.7, 1.0, 35],
+  "белки": ["Белок яичный", 44, 11.1, 0, 0.7, 0.7, 1.0, 35],
+  "strawberries": ["Клубника свежая", 32, 0.8, 0.4, 7.5, 4.9, 0.65, 15],
+  "strawberry": ["Клубника свежая", 32, 0.8, 0.4, 7.5, 4.9, 0.65, 15],
+  "клубника": ["Клубника свежая", 32, 0.8, 0.4, 7.5, 4.9, 0.65, 15],
+  "strawberry puree": ["Пюре клубничное (без сахара)", 35, 0.7, 0.3, 8.0, 5.2, 1.02, 0],
+  "клубничное пюре": ["Пюре клубничное (без сахара)", 35, 0.7, 0.3, 8.0, 5.2, 1.02, 0],
+  "raspberries": ["Малина свежая", 46, 0.8, 0.5, 8.3, 4.4, 0.60, 4],
+  "малина": ["Малина свежая", 46, 0.8, 0.5, 8.3, 4.4, 0.60, 4],
+  "blueberries": ["Голубика / Черника", 57, 0.7, 0.3, 14.5, 10.0, 0.65, 2],
+  "голубика": ["Голубика", 57, 0.7, 0.3, 14.5, 10.0, 0.65, 2],
+  "черника": ["Черника", 44, 1.1, 0.6, 7.6, 6.0, 0.65, 2],
+  "lemon juice": ["Сок лимонный", 16, 0.9, 0.1, 3.0, 2.5, 1.01, 0],
+  "лимонный сок": ["Сок лимонный", 16, 0.9, 0.1, 3.0, 2.5, 1.01, 0],
+  "сок лимона": ["Сок лимонный", 16, 0.9, 0.1, 3.0, 2.5, 1.01, 0],
+  "banana": ["Банан", 96, 1.5, 0.5, 21.0, 12.2, 1.0, 120],
+  "банан": ["Банан", 96, 1.5, 0.5, 21.0, 12.2, 1.0, 120],
+  "powdered gelatin": ["Желатин пищевой", 355, 87.2, 0.4, 0.7, 0, 0.70, 0],
+  "gelatin": ["Желатин пищевой", 355, 87.2, 0.4, 0.7, 0, 0.70, 0],
+  "желатин": ["Желатин пищевой", 355, 87.2, 0.4, 0.7, 0, 0.70, 0],
+  "agar": ["Агар-агар", 306, 6.2, 0.3, 73.2, 0, 0.60, 0],
+  "агар-агар": ["Агар-агар", 306, 6.2, 0.3, 73.2, 0, 0.60, 0],
+  "pectin": ["Пектин", 325, 0, 0, 89.0, 0, 0.65, 0],
+  "пектин": ["Пектин", 325, 0, 0, 89.0, 0, 0.65, 0],
+  "baking powder": ["Разрыхлитель теста", 97, 0.1, 0.4, 24.1, 0, 0.90, 0],
+  "разрыхлитель": ["Разрыхлитель теста", 97, 0.1, 0.4, 24.1, 0, 0.90, 0],
+  "baking soda": ["Сода пищевая", 0, 0, 0, 0, 0, 1.10, 0],
+  "сода": ["Сода пищевая", 0, 0, 0, 0, 0, 1.10, 0],
+  "salt": ["Соль пищевая", 0, 0, 0, 0, 0, 1.20, 0],
+  "соль": ["Соль пищевая", 0, 0, 0, 0, 0, 1.20, 0],
+  "vanilla extract": ["Экстракт ванили", 288, 0.1, 0.1, 12.7, 12.7, 0.95, 0],
+  "ванильный экстракт": ["Экстракт ванили", 288, 0.1, 0.1, 12.7, 12.7, 0.95, 0],
+  "ванильный сахар": ["Ванильный сахар", 394, 0, 0, 98.5, 98.5, 0.85, 0],
+  "ванилин": ["Ванилин", 288, 0, 0, 12.7, 0, 0.70, 0],
+  "cinnamon": ["Корица молотая", 247, 4.0, 1.2, 80.6, 2.2, 0.55, 0],
+  "корица": ["Корица молотая", 247, 4.0, 1.2, 80.6, 2.2, 0.55, 0],
+  "water": ["Вода питьевая", 0, 0, 0, 0, 0, 1.00, 0],
+  "вода": ["Вода питьевая", 0, 0, 0, 0, 0, 1.00, 0]
+};
+let state = {
+  chats: JSON.parse(localStorage.getItem('cc_chats') || '[]'),
+  activeId: localStorage.getItem('cc_active') || null,
+  prices: JSON.parse(localStorage.getItem('cc_prices') || '{}'),
+  customDb: JSON.parse(localStorage.getItem('cc_custom_db') || '{}')
+};
 
-  function saveAll() {
-    localStorage.setItem('bakery_chats', JSON.stringify(chats));
-    localStorage.setItem('bakery_prices', JSON.stringify(priceMemory));
-    renderSidebar();
+function saveState() {
+  localStorage.setItem('cc_chats', JSON.stringify(state.chats));
+  localStorage.setItem('cc_active', state.activeId || '');
+  localStorage.setItem('cc_prices', JSON.stringify(state.prices));
+  localStorage.setItem('cc_custom_db', JSON.stringify(state.customDb));
+}
+
+function findProductInfo(rawName) {
+  const clean = rawName.toLowerCase().replace(/[,().\-:;]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (state.customDb[clean]) {
+    const c = state.customDb[clean];
+    return { name: c.name, kcal: c.kcal, p: c.p, f: c.f, c: c.c, sugar: c.sugar, density: 1, unitW: 0, found: true };
+  }
+  const keys = Object.keys(DEFAULT_DB).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    if (clean === key || clean.includes(key)) {
+      const d = DEFAULT_DB[key];
+      return { name: d[0], kcal: d[1], p: d[2], f: d[3], c: d[4], sugar: d[5], density: d[6], unitW: d[7], found: true };
+    }
+  }
+  const capitalized = rawName.trim().charAt(0).toUpperCase() + rawName.trim().slice(1);
+  return { name: capitalized, kcal: 0, p: 0, f: 0, c: 0, sugar: 0, density: 1, unitW: 0, found: false };
+}
+
+function parseNumber(str) {
+  if (!str) return 0;
+  str = str.trim().replace(',', '.');
+  if (str.includes('/')) {
+    const parts = str.split(' ');
+    let total = 0;
+    for (const part of parts) {
+      if (part.includes('/')) {
+        const [n, d] = part.split('/');
+        total += (parseFloat(n) || 0) / (parseFloat(d) || 1);
+      } else {
+        total += parseFloat(part) || 0;
+      }
+    }
+    return total;
+  }
+  return parseFloat(str) || 0;
+}
+
+function parseRecipeText(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  let title = '';
+  const items = [];
+
+  if (lines.length > 1 && !/\d/.test(lines[0]) && !lines[0].startsWith('|') && !/щепот|pinch/i.test(lines[0])) {
+    title = lines.shift().replace(/^#+\s*/, '');
   }
 
-  function newChat() {
-    const id = Date.now().toString();
-    chats.unshift({
-      id,
-      dishName: '',
-      step: 'ask_name',
-      messages: [{ role: 'bot', text: 'Привет! Напиши <b>название блюда</b>, которое будем считать (например: <i>Медовик</i> или <i>Овсяное печенье</i>).' }],
-      ingredients: [],
-      totalBakedWeight: '',
-      pieceWeight: ''
+  const unitRegex = /^(\d+(?:[.,]\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+)\s*(g|gr|gram|grams|г|гр|грамм|kg|кг|ml|мл|l|л|oz|унц|lb|фунт|cup|cups|стак|стакан|tbsp|ст\.?\s*л\.?|tsp|ч\.?\s*л\.?|pcs|шт)?\.?\s+(?:of\s+)?(.+)$/i;
+  const pinchRegex = /^(?:a\s+)?(?:pinch|dash|щепотка|щепотку)\s+(?:of\s+)?(.+)$/i;
+  const endNumRegex = /^(.+?)\s*[-–—:]\s*(\d+(?:[.,]\d+)?)\s*(g|gr|г|гр|ml|мл|шт)?$/i;
+
+  for (let line of lines) {
+    if (/^[|\-•*=#]+$/.test(line) || line.startsWith('|') || (line.endsWith(':') && !/\d/.test(line))) {
+      continue;
+    }
+    line = line.replace(/^[•\-*]\s*/, '').trim();
+
+    let qty = 0;
+    let unit = 'g';
+    let rawProd = '';
+
+    let m = line.match(pinchRegex);
+    if (m) {
+      qty = 1;
+      unit = 'g';
+      rawProd = m[1];
+    } else if ((m = line.match(unitRegex))) {
+      qty = parseNumber(m[1]);
+      unit = (m[2] || 'pcs').toLowerCase();
+      rawProd = m[3];
+    } else if ((m = line.match(endNumRegex))) {
+      rawProd = m[1];
+      qty = parseNumber(m[2]);
+      unit = (m[3] || 'g').toLowerCase();
+    } else {
+      continue;
+    }
+
+    const info = findProductInfo(rawProd);
+    let grams = qty;
+
+    if (/^(kg|кг|l|л)$/.test(unit)) {
+      grams = qty * 1000 * (/^(l|л)$/.test(unit) ? info.density : 1);
+    } else if (/^(ml|мл)$/.test(unit)) {
+      grams = qty * info.density;
+    } else if (/^(oz|унц)/.test(unit)) {
+      grams = qty * 28.35;
+    } else if (/^(lb|фунт)/.test(unit)) {
+      grams = qty * 453.59;
+    } else if (/^(cup|cups|стак)/.test(unit)) {
+      grams = qty * 240 * info.density;
+    } else if (/^(tbsp|ст)/.test(unit)) {
+      grams = qty * 15 * info.density;
+    } else if (/^(tsp|ч)/.test(unit)) {
+      grams = qty * 5 * info.density;
+    } else if (/^(pcs|шт)$/.test(unit)) {
+      grams = info.unitW > 0 ? qty * info.unitW : qty;
+    }
+
+    grams = Math.round(grams * 10) / 10;
+
+    const keyName = info.name.toLowerCase();
+    const savedPrice = state.prices[keyName] || { packW: 1000, packP: 0 };
+
+    items.push({
+      name: info.name,
+      grams: grams,
+      kcal: info.kcal,
+      p: info.p,
+      f: info.f,
+      c: info.c,
+      sugar: info.sugar,
+      packW: savedPrice.packW,
+      packP: savedPrice.packP,
+      found: info.found
     });
-    currentChatId = id;
-    saveAll();
-    renderChat();
   }
 
-  function renderSidebar() {
-    const list = document.getElementById('chatList');
-    list.innerHTML = '';
-    chats.forEach(c => {
-      const div = document.createElement('div');
-      div.className = 'chat-item' + (c.id === currentChatId ? ' active' : '');
-      div.innerHTML = `<span>${c.dishName || 'Новый рецепт'}</span><span style="color:#999;font-size:12px" onclick="deleteChat(event,'${c.id}')">✕</span>`;
-      div.onclick = () => { currentChatId = c.id; renderChat(); document.getElementById('sidebar').classList.remove('open'); };
-      list.appendChild(div);
-    });
-  }
+  return { title: title || (items[0] ? `Рецепт: ${items[0].name}...` : 'Новый рецепт'), items };
+}
 
-  function deleteChat(e, id) {
-    e.stopPropagation();
-    chats = chats.filter(c => c.id !== id);
-    if (currentChatId === id) currentChatId = chats[0]?.id || null;
-    if (!currentChatId) newChat();
-    else { saveAll(); renderChat(); }
-  }
-
-  function handleImageUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingImageBase64 = reader.result;
-      document.getElementById('userInput').placeholder = '✅ Скриншот прикреплён! Нажми Отправить...';
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function sendMessage() {
-    const input = document.getElementById('userInput');
-    const text = input.value.trim();
-    if (!text && !pendingImageBase64) return;
-
-    const chat = chats.find(c => c.id === currentChatId);
-    input.value = '';
-    input.placeholder = 'Напиши название блюда или вставь список ингредиентов...';
-
-    chat.messages.push({ role: 'user', text: text || 'Скриншот рецепта', image: pendingImageBase64 });
-
-    const imgToSend = pendingImageBase64;
-    pendingImageBase64 = null;
-
-    if (chat.step === 'ask_name') {
-      chat.dishName = text.charAt(0).toUpperCase() + text.slice(1);
-      chat.step = 'ask_ingredients';
-      chat.messages.push({
+function createNewChat() {
+  const id = 'chat_' + Date.now();
+  state.chats.unshift({
+    id,
+    title: 'Новый рецепт',
+    portions: 8,
+    messages: [
+      {
         role: 'bot',
-        text: `Записал: <b>${chat.dishName}</b>. Теперь отправь список ингредиентов текстом или прикрепи скриншот (можно на русском или английском).`
-      });
-      saveAll();
+        type: 'welcome',
+        text: 'Привет! Напиши название блюда и вставь список ингредиентов (на русском или английском) или нажми 📎 чтобы прикрепить скриншот рецепта.\n\nЯ переведу продукты, пересчитаю меры в граммы, подтяну КБЖУ и сахар и открою таблицу расчёта себестоимости.'
+      }
+    ]
+  });
+  state.activeId = id;
+  saveState();
+  renderDrawer();
+  renderChat();
+  toggleDrawer(false);
+}
+
+function getActiveChat() {
+  let chat = state.chats.find(c => c.id === state.activeId);
+  if (!chat) {
+    if (state.chats.length === 0) {
+      createNewChat();
+      return state.chats[0];
+    }
+    state.activeId = state.chats[0].id;
+    chat = state.chats[0];
+  }
+  return chat;
+}
+
+function deleteChat(e, id) {
+  e.stopPropagation();
+  state.chats = state.chats.filter(c => c.id !== id);
+  if (state.activeId === id) {
+    state.activeId = state.chats[0] ? state.chats[0].id : null;
+  }
+  saveState();
+  if (!state.activeId) createNewChat();
+  else { renderDrawer(); renderChat(); }
+}
+
+function toggleDrawer(open) {
+  document.getElementById('drawer').classList.toggle('open', open);
+  document.getElementById('drawerOverlay').classList.toggle('open', open);
+}
+
+function renderDrawer() {
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  state.chats.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (c.id === state.activeId ? ' active' : '');
+    div.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.title)}</span>
+      <button class="del-chat" onclick="deleteChat(event, '${c.id}')">✕</button>`;
+    div.onclick = () => {
+      state.activeId = c.id;
+      saveState();
+      renderDrawer();
       renderChat();
+      toggleDrawer(false);
+    };
+    list.appendChild(div);
+  });
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+}
+
+async function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+
+  const status = document.getElementById('ocrStatus');
+  status.style.display = 'block';
+  status.textContent = 'Распознаю текст со скриншота (первый запуск может занять до 10 сек)...';
+
+  try {
+    const worker = await Tesseract.createWorker(['eng', 'rus']);
+    const ret = await worker.recognize(file);
+    await worker.terminate();
+    status.style.display = 'none';
+
+    const extracted = ret.data.text.trim();
+    if (!extracted) {
+      alert('Не удалось разобрать текст на картинке. Попробуйте сделать скриншот чётче.');
+      return;
+    }
+    const input = document.getElementById('msgInput');
+    input.value = (input.value ? input.value + '\n' : '') + extracted;
+    autoResize(input);
+    sendMessage();
+  } catch (err) {
+    status.style.display = 'none';
+    alert('Ошибка распознавания фото: ' + err.message);
+  }
+}
+
+function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  const chat = getActiveChat();
+  chat.messages.push({ role: 'user', text });
+
+  const parsed = parseRecipeText(text);
+  if (parsed.items.length === 0) {
+    chat.messages.push({
+      role: 'bot',
+      type: 'text',
+      text: 'Я не нашёл ингредиентов с граммовкой в этом тексте. Убедись, что в строках указан вес (например: 125g Sugar или Мука 200 г).'
+    });
+  } else {
+    if (chat.title === 'Новый рецепт') {
+      chat.title = parsed.title;
+    }
+    chat.messages.push({
+      role: 'bot',
+      type: 'recipe',
+      recipeTitle: parsed.title,
+      items: parsed.items,
+      portions: chat.portions || 8
+    });
+  }
+
+  saveState();
+  renderDrawer();
+  renderChat();
+}
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function renderChat() {
+  const chat = getActiveChat();
+  document.getElementById('headerTitle').textContent = chat.title;
+  const container = document.getElementById('chatContainer');
+  container.innerHTML = '';
+
+  chat.messages.forEach((msg, mIdx) => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + msg.role;
+
+    if (msg.role === 'user' || msg.type === 'welcome' || msg.type === 'text') {
+      div.style.whiteSpace = 'pre-wrap';
+      div.textContent = msg.text;
+      container.appendChild(div);
       return;
     }
 
-    chat.messages.push({ role: 'bot', text: '⏳ Анализирую ингредиенты, перевожу в граммы и считаю базовое КБЖУ...' });
-    saveAll();
-    renderChat();
-
-    try {
-      const parsed = await analyzeWithAI(text, imgToSend);
-      chat.ingredients = parsed.map(item => {
-        const mem = priceMemory[item.name.toLowerCase()] || {};
-        return {
-          name: item.name,
-          recipeWeight: item.weight_g || 0,
-          packWeight: mem.packWeight || '',
-          packPrice: mem.packPrice || '',
-          kcal100: item.kcal_100g || 0,
-          prot100: item.protein_100g || 0,
-          fat100: item.fat_100g || 0,
-          carb100: item.carbs_100g || 0,
-          sugar100: item.sugar_100g || 0
-        };
-      });
-      chat.step = 'table';
-      chat.messages.pop();
-      chat.messages.push({ role: 'bot', type: 'table' });
-    } catch (err) {
-      chat.messages.pop();
-      chat.messages.push({ role: 'bot', text: `❌ Ошибка: ${err.message}. Проверь API-ключ в настройках.` });
+    if (msg.type === 'recipe') {
+      div.innerHTML = buildRecipeCardHtml(msg, mIdx);
+      container.appendChild(div);
+      recalcCard(mIdx);
     }
+  });
 
-    saveAll();
-    renderChat();
+  container.scrollTop = container.scrollHeight;
+}
+
+function buildRecipeCardHtml(msg, mIdx) {
+  const hasUnknown = msg.items.some(i => !i.found);
+  let html = `<div style="font-weight:700;font-size:15px;margin-bottom:4px;">📋 ${escapeHtml(msg.recipeTitle)}</div>`;
+  if (hasUnknown) {
+    html += `<div style="font-size:12px;color:#b45309;background:#fffbeb;padding:6px 8px;border-radius:8px;margin-bottom:8px;">
+      <span class="badge-unknown"></span>Оранжевой точкой отмечены редкие продукты — впиши их КБЖУ с упаковки один раз, и я запомню.
+    </div>`;
   }
+  html += `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Введи вес пачки и цену покупки (жёлтые поля) — цены сохранятся для будущих рецептов:</div>`;
 
-  async function analyzeWithAI(text, imageBase64) {
-    const key = localStorage.getItem('api_key');
-    const provider = localStorage.getItem('api_provider') || 'openrouter';
-    const model = localStorage.getItem('api_model') || 'google/gemini-2.0-flash-001';
-    if (!key) throw new Error('Не указан API-ключ');
+  html += `<div class="table-wrap"><table><thead><tr>
+    <th>Ингредиент</th><th>Вес (г)</th><th>Упак. (г)</th><th>Цена упак. ₽</th>
+    <th>₽ / 1г</th><th>Сумма ₽</th><th>Ккал</th><th>Б</th><th>Ж</th><th>У</th><th>Сахар</th><th></th>
+  </tr></thead><tbody>`;
 
-    const prompt = `Ты помощник кондитера. Извлеки все ингредиенты из текста или изображения.
-1. Переведи названия на русский язык (с большой буквы, кратко и понятно, например: "Мука пшеничная", "Сахар", "Масло сливочное 82.5%").
-2. Переведи все объёмы (стаканы, ст.л., ч.л., унции, штуки яиц) в граммы.
-3. Укажи справочные КБЖУ и сахар (в граммах) на 100 г сырого продукта.
-Верни ТОЛЬКО валидный JSON-массив без markdown-разметки:
-[{"name": "Мука пшеничная", "weight_g": 250, "kcal_100g": 342, "protein_100g": 10.3, "fat_100g": 1.1, "carbs_100g": 70.6, "sugar_100g": 0.3}]`;
+  msg.items.forEach((item, rIdx) => {
+    const dot = item.found ? '' : '<span class="badge-unknown" title="Нет в базе, проверьте КБЖУ"></span>';
+    html += `<tr data-row="${rIdx}">
+      <td>${dot}<input class="tbl-input name" value="${escapeHtml(item.name)}" onchange="updateItem(${mIdx},${rIdx},'name',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.grams}" oninput="updateItem(${mIdx},${rIdx},'grams',this.value)"></td>
+      <td><input type="number" step="1" class="tbl-input num" value="${item.packW}" oninput="updateItem(${mIdx},${rIdx},'packW',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input price" value="${item.packP || ''}" placeholder="0" oninput="updateItem(${mIdx},${rIdx},'packP',this.value)"></td>
+      <td class="calc-cell" id="pg_${mIdx}_${rIdx}">0.00</td>
+      <td class="calc-cell" id="cost_${mIdx}_${rIdx}">0.00</td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.kcal}" oninput="updateItem(${mIdx},${rIdx},'kcal',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.p}" oninput="updateItem(${mIdx},${rIdx},'p',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.f}" oninput="updateItem(${mIdx},${rIdx},'f',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.c}" oninput="updateItem(${mIdx},${rIdx},'c',this.value)"></td>
+      <td><input type="number" step="0.1" class="tbl-input num" value="${item.sugar}" oninput="updateItem(${mIdx},${rIdx},'sugar',this.value)"></td>
+      <td><button class="btn-mini" onclick="removeRow(${mIdx},${rIdx})">✕</button></td>
+    </tr>`;
+  });
 
-    const content = [{ type: 'text', text: prompt + (text ? `\n\nТекст рецепта:\n${text}` : '') }];
-    if (imageBase64) {
-      content.push({ type: 'image_url', image_url: { url: imageBase64 } });
-    }
-
-    const url = provider === 'openrouter'
-      ? 'https://openrouter.ai'
-      : 'https://openai.com';
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: provider === 'openrouter' ? model : 'gpt-4o-mini',
-        messages: [{ role: 'user', content }],
-        temperature: 0.1
-      })
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
-    }
-
-    const data = await res.json();
-    let raw = data.choices[0].message.content.trim();
-    raw = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
-    return JSON.parse(raw);
-  }
-  function renderChat() {
-    const chat = chats.find(c => c.id === currentChatId);
-    if (!chat) return;
-    document.getElementById('chatTitle').innerText = chat.dishName || 'Новый рецепт';
-    const area = document.getElementById('chatArea');
-    area.innerHTML = '';
-
-    chat.messages.forEach(m => {
-      const div = document.createElement('div');
-      div.className = 'msg ' + m.role;
-      if (m.type === 'table') {
-        div.innerHTML = buildTableHTML(chat);
-      } else {
-        div.innerHTML = m.text + (m.image ? `<img src="${m.image}" />` : '');
-      }
-      area.appendChild(div);
-    });
-
-    if (chat.step === 'table') {
-      recalcTable(false);
-    }
-    area.scrollTop = area.scrollHeight;
-  }
-
-  function buildTableHTML(chat) {
-    let rows = chat.ingredients.map((ing, idx) => `
-      <tr>
-        <td><b>${ing.name}</b></td>
-        <td><input type="number" value="${ing.recipeWeight}" onchange="updateIng(${idx}, 'recipeWeight', this.value)" /></td>
-        <td><input type="number" placeholder="г" value="${ing.packWeight}" oninput="updateIng(${idx}, 'packWeight', this.value)" /></td>
-        <td><input type="number" placeholder="₽" value="${ing.packPrice}" oninput="updateIng(${idx}, 'packPrice', this.value)" /></td>
-        <td class="calc-cell" id="unitPrice_${idx}">0.00 ₽</td>
-        <td class="calc-cell" id="rowCost_${idx}">0.00 ₽</td>
-      </tr>
-    `).join('');
-
-    return `
-      <div><b>Заполни вес упаковки и цену покупки:</b></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Ингредиент</th>
-              <th>Вес в рецепте, г</th>
-              <th>Вес упаковки, г</th>
-              <th>Цена упаковки, ₽</th>
-              <th>Цена за 1 г, ₽</th>
-              <th>Стоимость, ₽</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
+  html += `</tbody></table></div>
+    <button class="btn-add-row" onclick="addRow(${mIdx})">+ Добавить ингредиент</button>
+    <div class="summary-card">
+      <div class="summary-grid">
+        <div class="stat-box"><div class="stat-label">Общий вес / Себестоимость</div><div class="stat-val" id="totWCost_${mIdx}">0 г • 0 ₽</div></div>
+        <div class="stat-box"><div class="stat-label">Цена за 100 г</div><div class="stat-val" id="cost100_${mIdx}">0.00 ₽</div></div>
+        <div class="stat-box"><div class="stat-label">КБЖУ на 100 г</div><div class="stat-val" id="kbju100_${mIdx}" style="font-size:13px;">0 ккал | 0/0/0</div></div>
+        <div class="stat-box"><div class="stat-label">Сахар на 100 г</div><div class="stat-val" id="sugar100_${mIdx}">0.0 г</div></div>
       </div>
-      <div class="final-box">
-        <div class="field">
-          <label>Итоговый вес блюда, г (необяз.)</label>
-          <input type="number" placeholder="Напр. 1450" value="${chat.totalBakedWeight}" oninput="updateMeta('totalBakedWeight', this.value)" />
-        </div>
-        <div class="field">
-          <label>Вес 1 куска / печенья, г</label>
-          <input type="number" placeholder="Напр. 120" value="${chat.pieceWeight}" oninput="updateMeta('pieceWeight', this.value)" />
-        </div>
-        <button class="btn" onclick="recalcTable(true)">Посчитать итог и стикер</button>
+      <div class="portions-row">
+        <span>Делить на порций (кусков/шт):</span>
+        <input type="number" min="1" value="${msg.portions || 8}" oninput="updatePortions(${mIdx}, this.value)">
       </div>
-      <div id="finalResultBox"></div>
-    `;
+      <div class="stat-box" style="margin-bottom:8px;background:#eef6ff;border-color:#bfdbfe;">
+        <div class="stat-val" id="portionStat_${mIdx}" style="font-size:14px;color:#1d4ed8;">1 порция (0 г): 0.00 ₽ • 0 ккал</div>
+      </div>
+      <button class="btn-label" onclick="generateLabel(${mIdx})">🏷 Сформировать этикетку (лента 57 мм)</button>
+      <div class="sticker-preview" id="stickerBox_${mIdx}">
+        <img id="stickerImg_${mIdx}" alt="Этикетка" />
+        <div class="sticker-hint">Нажми и удерживай картинку → «Сохранить в Фото» (или «Поделиться» в приложение принтера)</div>
+      </div>
+    </div>`;
+
+  return html;
+}
+
+function updateItem(mIdx, rIdx, field, val) {
+  const chat = getActiveChat();
+  const msg = chat.messages[mIdx];
+  const item = msg.items[rIdx];
+
+  if (field === 'name') {
+    item.name = val;
+  } else {
+    item[field] = parseFloat(val) || 0;
   }
 
-  function updateIng(idx, field, val) {
-    const chat = chats.find(c => c.id === currentChatId);
-    chat.ingredients[idx][field] = parseFloat(val) || 0;
-    const ing = chat.ingredients[idx];
-    if (ing.packWeight > 0 && ing.packPrice > 0) {
-      priceMemory[ing.name.toLowerCase()] = { packWeight: ing.packWeight, packPrice: ing.packPrice };
+  const key = item.name.trim().toLowerCase();
+  if (key) {
+    state.prices[key] = { packW: item.packW || 1000, packP: item.packP || 0 };
+    state.customDb[key] = {
+      name: item.name.trim(),
+      kcal: item.kcal, p: item.p, f: item.f, c: item.c, sugar: item.sugar
+    };
+  }
+
+  saveState();
+  recalcCard(mIdx);
+}
+
+function updatePortions(mIdx, val) {
+  const chat = getActiveChat();
+  chat.messages[mIdx].portions = Math.max(1, parseInt(val) || 1);
+  saveState();
+  recalcCard(mIdx);
+}
+
+function addRow(mIdx) {
+  const chat = getActiveChat();
+  chat.messages[mIdx].items.push({
+    name: 'Новый продукт', grams: 100, kcal: 0, p: 0, f: 0, c: 0, sugar: 0, packW: 1000, packP: 0, found: false
+  });
+  saveState();
+  renderChat();
+}
+
+function removeRow(mIdx, rIdx) {
+  const chat = getActiveChat();
+  chat.messages[mIdx].items.splice(rIdx, 1);
+  saveState();
+  renderChat();
+}
+
+function recalcCard(mIdx) {
+  const chat = getActiveChat();
+  const msg = chat.messages[mIdx];
+  if (!msg || !msg.items) return;
+
+  let totalG = 0, totalCost = 0;
+  let totalKcal = 0, totalP = 0, totalF = 0, totalC = 0, totalSugar = 0;
+
+  msg.items.forEach((item, rIdx) => {
+    const g = item.grams || 0;
+    const pW = item.packW || 0;
+    const pP = item.packP || 0;
+    const pricePerG = pW > 0 ? (pP / pW) : 0;
+    const cost = g * pricePerG;
+
+    totalG += g;
+    totalCost += cost;
+    totalKcal += (item.kcal * g) / 100;
+    totalP += (item.p * g) / 100;
+    totalF += (item.f * g) / 100;
+    totalC += (item.c * g) / 100;
+    totalSugar += (item.sugar * g) / 100;
+
+    const pgEl = document.getElementById(`pg_${mIdx}_${rIdx}`);
+    const costEl = document.getElementById(`cost_${mIdx}_${rIdx}`);
+    if (pgEl) pgEl.textContent = pricePerG.toFixed(2);
+    if (costEl) costEl.textContent = cost.toFixed(2);
+  });
+
+  const k100 = totalG > 0 ? (totalKcal / totalG) * 100 : 0;
+  const p100 = totalG > 0 ? (totalP / totalG) * 100 : 0;
+  const f100 = totalG > 0 ? (totalF / totalG) * 100 : 0;
+  const c100 = totalG > 0 ? (totalC / totalG) * 100 : 0;
+  const s100 = totalG > 0 ? (totalSugar / totalG) * 100 : 0;
+  const cost100 = totalG > 0 ? (totalCost / totalG) * 100 : 0;
+
+  const portions = msg.portions || 1;
+  const pWeight = totalG / portions;
+  const pCost = totalCost / portions;
+  const pKcal = totalKcal / portions;
+
+  document.getElementById(`totWCost_${mIdx}`).textContent = `${Math.round(totalG)} г • ${totalCost.toFixed(2)} ₽`;
+  document.getElementById(`cost100_${mIdx}`).textContent = `${cost100.toFixed(2)} ₽`;
+  document.getElementById(`kbju100_${mIdx}`).textContent = `${Math.round(k100)} ккал | Б:${p100.toFixed(1)} Ж:${f100.toFixed(1)} У:${c100.toFixed(1)}`;
+  document.getElementById(`sugar100_${mIdx}`).textContent = `${s100.toFixed(1)} г`;
+  document.getElementById(`portionStat_${mIdx}`).textContent =
+    `1 порция (${Math.round(pWeight)} г): ${pCost.toFixed(2)} ₽ • ${Math.round(pKcal)} ккал`;
+
+  msg._summary = { totalG, totalCost, cost100, k100, p100, f100, c100, s100, portions, pWeight, pCost, pKcal };
+}
+
+function generateLabel(mIdx) {
+  recalcCard(mIdx);
+  const chat = getActiveChat();
+  const msg = chat.messages[mIdx];
+  const s = msg._summary;
+
+  const W = 384;
+  const pad = 14;
+
+  const sortedIngs = [...msg.items]
+    .filter(i => i.grams > 0)
+    .sort((a, b) => b.grams - a.grams)
+    .map(i => i.name.toLowerCase())
+    .join(', ');
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  ctx.font = 'bold 22px -apple-system, sans-serif';
+  const titleLines = wrapText(ctx, msg.recipeTitle.toUpperCase(), W - pad * 2);
+
+  ctx.font = '15px -apple-system, sans-serif';
+  const ingLines = wrapText(ctx, 'Состав: ' + sortedIngs + '.', W - pad * 2);
+
+  const H = 30 + titleLines.length * 26 + 16 + ingLines.length * 19 + 155;
+  canvas.width = W;
+  canvas.height = H;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000000';
+
+  ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  let y = 32;
+  ctx.font = 'bold 22px -apple-system, sans-serif';
+  titleLines.forEach(line => {
+    ctx.fillText(line, pad, y);
+    y += 26;
+  });
+
+  y += 2;
+  ctx.fillRect(pad, y, W - pad * 2, 2);
+  y += 20;
+
+  ctx.font = '15px -apple-system, sans-serif';
+  ingLines.forEach(line => {
+    ctx.fillText(line, pad, y);
+    y += 19;
+  });
+
+  y += 6;
+  ctx.fillRect(pad, y, W - pad * 2, 2);
+  y += 22;
+  ctx.font = 'bold 16px -apple-system, sans-serif';
+  ctx.fillText('Пищевая ценность на 100 г:', pad, y);
+  y += 21;
+
+  ctx.font = '16px -apple-system, sans-serif';
+  ctx.fillText(`Энерг. ценность: ${Math.round(s.k100)} ккал`, pad, y);
+  y += 20;
+  ctx.fillText(`Белки: ${s.p100.toFixed(1)}г  Жиры: ${s.f100.toFixed(1)}г  Угл: ${s.c100.toFixed(1)}г`, pad, y);
+  y += 20;
+  ctx.fillText(`В т.ч. сахара: ${s.s100.toFixed(1)} г`, pad, y);
+  y += 12;
+
+  ctx.fillRect(pad, y, W - pad * 2, 2);
+  y += 22;
+
+  const today = new Date().toLocaleDateString('ru-RU');
+  ctx.font = 'bold 16px -apple-system, sans-serif';
+  ctx.fillText(`Масса нетто: ${Math.round(s.totalG)} г (${s.portions} шт)`, pad, y);
+  y += 21;
+  ctx.font = '15px -apple-system, sans-serif';
+  ctx.fillText(`Дата изг.: ${today}`, pad, y);
+
+  const img = document.getElementById(`stickerImg_${mIdx}`);
+  img.src = canvas.toDataURL('image/png');
+  document.getElementById(`stickerBox_${mIdx}`).style.display = 'block';
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+  for (const w of words) {
+    const test = current ? current + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = test;
     }
-    saveAll();
-    recalcTable(false);
   }
+  if (current) lines.push(current);
+  return lines;
+}
 
-  function updateMeta(field, val) {
-    const chat = chats.find(c => c.id === currentChatId);
-    chat[field] = val;
-    saveAll();
-  }
-
-  function recalcTable(showFinal) {
-    const chat = chats.find(c => c.id === currentChatId);
-    let totalCost = 0, rawWeight = 0;
-    let totKcal = 0, totProt = 0, totFat = 0, totCarb = 0, totSugar = 0;
-
-    chat.ingredients.forEach((ing, idx) => {
-      const unitPrice = (ing.packWeight > 0) ? (ing.packPrice / ing.packWeight) : 0;
-      const rowCost = unitPrice * ing.recipeWeight;
-      totalCost += rowCost;
-      rawWeight += ing.recipeWeight;
-
-      const k = ing.recipeWeight / 100;
-      totKcal += ing.kcal100 * k;
-      totProt += ing.prot100 * k;
-      totFat += ing.fat100 * k;
-      totCarb += ing.carb100 * k;
-      totSugar += ing.sugar100 * k;
-
-      const uEl = document.getElementById(`unitPrice_${idx}`);
-      const rEl = document.getElementById(`rowCost_${idx}`);
-      if (uEl) uEl.innerText = unitPrice.toFixed(2) + ' ₽';
-      if (rEl) rEl.innerText = rowCost.toFixed(2) + ' ₽';
-    });
-
-    if (!showFinal) return;
-
-    const finalWeight = parseFloat(chat.totalBakedWeight) || rawWeight || 1;
-    const pieceW = parseFloat(chat.pieceWeight) || 0;
-
-    const kcal100 = (totKcal / finalWeight) * 100;
-    const prot100 = (totProt / finalWeight) * 100;
-    const fat100 = (totFat / finalWeight) * 100;
-    const carb100 = (totCarb / finalWeight) * 100;
-    const sugar100 = (totSugar / finalWeight) * 100;
-
-    const cost100 = (totalCost / finalWeight) * 100;
-    const costPiece = pieceW > 0 ? (totalCost / finalWeight) * pieceW : 0;
-
-    const resBox = document.getElementById('finalResultBox');
-    resBox.innerHTML = `
-      <div class="result-grid">
-        <div class="stat-card"><small>Себестоимость всего блюда</small><strong>${totalCost.toFixed(2)} ₽</strong></div>
-        <div class="stat-card"><small>Стоимость 100 г</small><strong>${cost100.toFixed(2)} ₽</strong></div>
-        ${pieceW > 0 ? `<div class="stat-card"><small>Стоимость куска (${pieceW} г)</small><strong>${costPiece.toFixed(2)} ₽</strong></div>` : ''}
-        <div class="stat-card"><small>КБЖУ на 100 г</small><strong>${kcal100.toFixed(0)} ккал | Б:${prot100.toFixed(1)} Ж:${fat100.toFixed(1)} У:${carb100.toFixed(1)}</strong></div>
-        <div class="stat-card"><small>Сахар на 100 г</small><strong>${sugar100.toFixed(1)} г</strong></div>
-      </div>
-      <div style="margin-top:12px;">
-        <strong>Этикетка для термопринтера:</strong><br/>
-        <canvas id="stickerCanvas" class="sticker" width="580" height="360"></canvas><br/>
-        <button class="btn" style="margin-top:8px" onclick="downloadSticker('${chat.dishName}')">⬇️ Скачать этикетку PNG</button>
-      </div>
-    `;
-
-    drawThermalSticker(chat.dishName, { kcal100, prot100, fat100, carb100, sugar100 });
-  }
-
-  function drawThermalSticker(title, n) {
-    const canvas = document.getElementById('stickerCanvas');
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
-
-    ctx.fillStyle = '#000000';
-    ctx.textAlign = 'center';
-    const cleanTitle = title.charAt(0).toUpperCase() + title.slice(1);
-    ctx.font = 'bold 42px Arial, sans-serif';
-    ctx.fillText(cleanTitle, canvas.width / 2, 105, canvas.width - 60);
-
-    ctx.beginPath();
-    ctx.moveTo(40, 140);
-    ctx.lineTo(canvas.width - 40, 140);
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.font = 'bold 22px Arial, sans-serif';
-    ctx.fillText('ПИЩЕВАЯ ЦЕННОСТЬ НА 100 Г:', canvas.width / 2, 185);
-
-    ctx.font = 'bold 30px Arial, sans-serif';
-    ctx.fillText(`${n.kcal100.toFixed(0)} ККАЛ  |  Б: ${n.prot100.toFixed(1)}г  Ж: ${n.fat100.toFixed(1)}г  У: ${n.carb100.toFixed(1)}г`, canvas.width / 2, 240, canvas.width - 50);
-
-    ctx.font = 'bold 26px Arial, sans-serif';
-    ctx.fillText(`В том числе сахара: ${n.sugar100.toFixed(1)} г`, canvas.width / 2, 295);
-  }
-
-  function downloadSticker(name) {
-    const canvas = document.getElementById('stickerCanvas');
-    const link = document.createElement('a');
-    link.download = `sticker-${name || 'recipe'}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  }
-
-  function openSettings() {
-    document.getElementById('apiProvider').value = localStorage.getItem('api_provider') || 'openrouter';
-    document.getElementById('apiKey').value = localStorage.getItem('api_key') || '';
-    document.getElementById('apiModel').value = localStorage.getItem('api_model') || 'google/gemini-2.0-flash-001';
-    document.getElementById('settingsModal').style.display = 'flex';
-  }
-
-  function closeSettings() {
-    document.getElementById('settingsModal').style.display = 'none';
-  }
-
-  function saveSettings() {
-    localStorage.setItem('api_provider', document.getElementById('apiProvider').value);
-    localStorage.setItem('api_key', document.getElementById('apiKey').value.trim());
-    localStorage.setItem('api_model', document.getElementById('apiModel').value.trim());
-    closeSettings();
-  }
-
-  if (chats.length === 0) newChat();
-  else { currentChatId = chats[0].id; renderSidebar(); renderChat(); }
+if (!state.activeId || state.chats.length === 0) {
+  createNewChat();
+} else {
+  renderDrawer();
+  renderChat();
+}
 </script>
 </body>
 </html>
+
